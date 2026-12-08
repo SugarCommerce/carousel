@@ -1,0 +1,113 @@
+# SugarCommerce Carousel
+
+Any list of cards made one row that scrolls sideways -- a Query Loop's
+posts, a block's cards, a list of reviews -- with arrows, dots and
+autoplay, and a look that is the theme's.
+
+## What it does
+
+`Carousel::wrap()` takes the list as it was drawn and makes its first
+element the **track**: one row that scrolls with the browser's own scroll
+snapping. With no script it is still a row a finger, a trackpad or the
+keyboard scrolls (the track is in the tab order). A script module on
+WordPress's Interactivity API adds:
+
+- **arrows** above the row (`top`), over its sides (`sides`) or none, which
+  move on by as many cards as show and say when there is no further to go
+  (`aria-disabled`, keeping focus where it is);
+- **dots**, one a card, the first card showing marked, those that could
+  never be first hidden;
+- **autoplay**: a step every few seconds, back to the start from the end,
+  held while a pointer is over it, it has focus or the tab is hidden, never
+  started for a visitor who asks for less motion, with a button to stop it;
+- the region's **name**, from the heading just before it.
+
+Each card says where it is to a screen reader ("3 of 8"). Until the script
+has run the controls keep their room but do not show, so nothing moves.
+
+## Installation
+
+```bash
+composer require sugarcommerce/carousel
+```
+
+## Usage
+
+```php
+use SugarCommerce\Carousel\Carousel;
+
+echo Carousel::wrap( $list_html, [
+	'slide'    => 'wp-block-post',       // the class each card has (required)
+	'columns'  => 4,                     // showing at once on a wide row, 1-8
+	'arrows'   => 'top',                 // top, sides or none
+	'dots'     => true,
+	'autoplay' => false,
+	'gap'      => 'var(--wp--preset--spacing--40)', // '' for the theme's block gap
+	'class'    => 'my-row',
+	'labels'   => [
+		'region'   => __( 'Products', 'my-plugin' ),
+		'previous' => __( 'Previous products', 'my-plugin' ),
+		'next'     => __( 'Next products', 'my-plugin' ),
+	],
+	'icons'    => [ 'previous' => $chevron_left_svg, 'next' => $chevron_right_svg ],
+] );
+```
+
+`wrap()` registers and enqueues the stylesheet and the script module
+itself. A list with no `slide`, or an empty one, comes back as it was.
+
+The words are `region`, `carousel` (what the region is), `previous`,
+`next`, `dots`, `dot` (`%1$d` of `%2$d`), `slide`, `position` (`%1$d` of
+`%2$d`), `pause` and `play`, in English unless given. The icons are
+`previous`, `next`, `play` and `pause`, printed as given -- pass your icon
+set's markup -- and a plain chevron, triangle and two bars otherwise.
+
+The markup is filtered by `sugarcommerce_carousel_html` ( `$html`, `$args`
+with `count` ).
+
+For a block's stylesheet, so it loads only on a page with the block:
+
+```php
+add_action( 'init', function () {
+	Carousel::register();
+	wp_enqueue_block_style( 'core/post-template', Carousel::block_style() );
+} );
+```
+
+`Carousel::enqueue_style()` loads it anywhere else (an editor preview);
+`Carousel::handle()` is the stylesheet's handle and the script module's id
+(`sugarcommerce-carousel`, another for a prefixed copy) -- list it for the
+Interactivity API router if your pages are swapped in place.
+
+## Styling
+
+The stylesheet has two halves. What makes it work -- the track, snapping,
+how many show by the row's own width (it is a size container:
+`@container sugarcommerce-carousel`), where the arrows and dots go, right
+to left, less motion -- is at the specificity it needs. How it looks --
+the buttons' ground, line, radius and shadow, the dots, focus rings -- is
+at `:where()`, in the theme's colours through its presets, so any rule a
+theme writes wins.
+
+| Variable | Default |
+|---|---|
+| `--sugarcommerce-carousel-columns` | 4 (`columns` sets it inline) |
+| `--sugarcommerce-carousel-gap` | the theme's block gap (`gap` sets it inline) |
+| `--sugarcommerce-carousel-peek` | `clamp(1.25rem, 6%, 4rem)` of the next card |
+| `--sugarcommerce-carousel-button` | `2.5rem` |
+| `--sugarcommerce-carousel-surface` | `--wp--preset--color--base`, else `Canvas` |
+| `--sugarcommerce-carousel-line` / `-line-strong` | the text colour at 18% / 40% |
+| `--sugarcommerce-carousel-focus` | `--wp--preset--color--accent`, else the text colour |
+| `--sugarcommerce-carousel-arrows-top` | `40%`: side arrows, from the top |
+
+A theme moves the top arrows beside its own "See all" link with
+`.sugarcommerce-carousel--arrows-top .sugarcommerce-carousel__nav`.
+
+## Requirements
+
+- PHP 8.3 or later
+- WordPress 6.5 or later (script modules, the Interactivity API)
+
+## License
+
+GPL-2.0-or-later
