@@ -126,9 +126,15 @@ final class CarouselTest extends TestCase {
 		$this->assertSame( '24px', Carousel::gap( [ 'top' => '8px', 'left' => '24px' ] ) );
 		$this->assertSame( '8px', Carousel::gap( [ 'top' => '8px' ] ) );
 
+		foreach ( [ '12px', '5%', 'var(--gap)', 'clamp(1rem, 2vw, 3rem)' ] as $kept ) {
+			$this->assertSame( $kept, Carousel::gap( $kept ), $kept );
+		}
+
 		// Nothing that could close the rule, and nothing that is not one.
-		$this->assertSame( '', Carousel::gap( '1rem;} body{display:none' ) );
-		$this->assertSame( '', Carousel::gap( 'url("x")' ) );
+		foreach ( [ '1rem;} body{display:none', 'url("x")', '1rem"', 'url(x)<', '', 'var:preset|spacing|4 0' ] as $refused ) {
+			$this->assertSame( '', Carousel::gap( $refused ), $refused );
+		}
+
 		$this->assertSame( '', Carousel::gap( null ) );
 		$this->assertSame( '', Carousel::gap( [ 'left' => [ 'x' ] ] ) );
 	}
