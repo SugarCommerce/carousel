@@ -116,6 +116,23 @@ final class CarouselTest extends TestCase {
 		$this->assertSame( 2000, Carousel::args( [ 'interval' => 10 ] )['interval'] );
 	}
 
+	public function test_a_blocks_spacing_is_the_gap(): void {
+		$this->assertSame( 'var(--wp--preset--spacing--40)', Carousel::gap( 'var:preset|spacing|40' ) );
+		$this->assertSame( 'var(--wp--preset--spacing--x-large)', Carousel::gap( 'VAR:PRESET|SPACING|x-large' ) );
+		$this->assertSame( '1.5rem', Carousel::gap( ' 1.5rem ' ) );
+		$this->assertSame( 'calc(1rem + 2px)', Carousel::gap( 'calc(1rem + 2px)' ) );
+
+		// One per side: across the row is what counts.
+		$this->assertSame( '24px', Carousel::gap( [ 'top' => '8px', 'left' => '24px' ] ) );
+		$this->assertSame( '8px', Carousel::gap( [ 'top' => '8px' ] ) );
+
+		// Nothing that could close the rule, and nothing that is not one.
+		$this->assertSame( '', Carousel::gap( '1rem;} body{display:none' ) );
+		$this->assertSame( '', Carousel::gap( 'url("x")' ) );
+		$this->assertSame( '', Carousel::gap( null ) );
+		$this->assertSame( '', Carousel::gap( [ 'left' => [ 'x' ] ] ) );
+	}
+
 	public function test_a_filter_has_the_last_word(): void {
 		$this->needs_html_api();
 

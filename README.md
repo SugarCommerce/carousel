@@ -79,6 +79,42 @@ add_action( 'init', function () {
 (`sugarcommerce-carousel`, another for a prefixed copy) -- list it for the
 Interactivity API router if your pages are swapped in place.
 
+## In the block editor
+
+A block that draws a carousel in the editor -- a server-side preview, or a
+Query Loop made one -- imports the editor half into its own build, so the
+canvas shows and scrolls the row as the site does:
+
+```js
+import {
+	CarouselArrows,
+	CarouselFoot,
+	carouselClasses,
+	gapOf,
+	useCarousels,
+} from '../../../../my-plugin/libraries/sugarcommerce/carousel/assets/js/editor';
+
+// Every carousel a preview draws, arrows and dots working.
+const ref = useCarousels( attributes.carousel );
+<div ref={ ref }><ServerSideRender block="my-plugin/cards" attributes={ attributes } /></div>;
+
+// Or a carousel the block draws itself, in the words and icons the site has.
+<div className={ carouselClasses( 'top', { dots: true } ) }>
+	<CarouselArrows labels={ labels } icons={ icons } />
+	<ul className="sugarcommerce-carousel__track">{ cards }</ul>
+	<CarouselFoot dots labels={ labels } icons={ icons } />
+</div>;
+```
+
+The editor does not run the site's script module; `wire( root )`, which
+`useCarousels()` calls for each carousel it finds, does the same to the
+same markup. `labels` and `icons` are what `wrap()` is given -- hand the
+editor the site's, or the editor's arrows will not be the site's -- and
+English and the package's own icons otherwise. `Carousel::gap( $block_gap
+)` makes a block's `blockGap` style the `gap` argument, and `gapOf()` is
+its twin in the editor. `Carousel::enqueue_style()` puts the stylesheet in
+the editor.
+
 ## Styling
 
 The stylesheet has two halves. What makes it work -- the track, snapping,
@@ -105,8 +141,8 @@ A theme moves the top arrows beside its own "See all" link with
 
 ## Requirements
 
-- PHP 8.3 or later
-- WordPress 6.5 or later (script modules, the Interactivity API)
+* PHP 8.3 or later
+* WordPress 7.2 or later
 
 ## License
 

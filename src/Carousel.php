@@ -221,6 +221,31 @@ final class Carousel {
 	}
 
 	/**
+	 * A block's spacing as the space between cards: what a block saves as
+	 * its `blockGap` style made CSS -- a preset's custom property, or a
+	 * length -- and nothing that could close the rule. Its twin for the
+	 * editor is `gapOf()` in assets/js/editor.js.
+	 *
+	 * @param mixed $gap The `blockGap` style: a value, or one per side.
+	 *
+	 * @return string '' for none.
+	 * @since 1.0.0
+	 */
+	public static function gap( mixed $gap ): string {
+		if ( is_array( $gap ) ) {
+			$gap = $gap['left'] ?? $gap['top'] ?? '';
+		}
+
+		$value = is_scalar( $gap ) ? trim( (string) $gap ) : '';
+
+		if ( 1 === preg_match( '/^var:preset\|spacing\|([a-z0-9-]+)$/i', $value, $match ) ) {
+			return 'var(--wp--preset--spacing--' . $match[1] . ')';
+		}
+
+		return 1 === preg_match( '/^[a-z0-9.%()\s,+*\/-]+$/i', $value ) ? $value : '';
+	}
+
+	/**
 	 * The words a carousel says unless it is given its own.
 	 *
 	 * @return array<string, string>
