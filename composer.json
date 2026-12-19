@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/carousel",
-  "description": "Any list of cards made one row that scrolls sideways: scroll snapping that works with no script, arrows, dots and autoplay on the Interactivity API, and a look that is the theme's.",
+  "description": "Rows of cards that scroll sideways, on the WordPress Interactivity API.",
   "type": "library",
   "license": "GPL-2.0-or-later",
   "homepage": "https://github.com/sugarcommerce/carousel",
