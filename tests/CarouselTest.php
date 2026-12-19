@@ -99,14 +99,15 @@ final class CarouselTest extends TestCase {
 			self::LIST,
 			[
 				'slide'   => 'card',
-				'columns' => 1,
+				'single'  => true,
 				'counter' => true,
 				'id'      => 'pages',
 				'labels'  => [ 'counter' => 'Page %1$d of %2$d' ],
 			]
 		);
 
-		$this->assertStringContainsString( 'class="sugarcommerce-carousel sugarcommerce-carousel--arrows-top has-counter"', $html );
+		$this->assertStringContainsString( 'class="sugarcommerce-carousel sugarcommerce-carousel--arrows-top is-single has-counter"', $html );
+		$this->assertStringContainsString( 'style="--sugarcommerce-carousel-columns:1;"', $html );
 		$this->assertStringContainsString( '<p class="sugarcommerce-carousel__counter" aria-live="polite" data-wp-text="state.counterText">Page 1 of 3</p>', $html );
 		$this->assertStringContainsString( '&quot;counter&quot;:&quot;Page %1$d of %2$d&quot;', $html );
 		$this->assertStringNotContainsString( 'sugarcommerce-carousel__dot"', $html );
@@ -137,6 +138,8 @@ final class CarouselTest extends TestCase {
 		$this->assertSame( '', $args['gap'] );
 		$this->assertSame( [ 'ok', 'nope' ], $args['class'] );
 		$this->assertSame( 1, Carousel::args( [ 'columns' => 0 ] )['columns'] );
+		$this->assertSame( 1, Carousel::args( [ 'columns' => 4, 'single' => true ] )['columns'] );
+		$this->assertFalse( Carousel::args( [] )['single'] );
 		$this->assertSame( 2000, Carousel::args( [ 'interval' => 10 ] )['interval'] );
 	}
 

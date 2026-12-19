@@ -104,6 +104,12 @@
 	}
 }
 
+/* One at a time: the row's whole width, at every size. */
+.sugarcommerce-carousel.is-single .sugarcommerce-carousel__track > * {
+	flex: 0 0 100%;
+	scroll-snap-stop: always;
+}
+
 /* The arrows: at the end of a row above the cards. */
 .sugarcommerce-carousel__nav {
 	display: flex;

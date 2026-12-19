@@ -140,6 +140,10 @@ final class Carousel {
 	 *     @type string               $slide    The class each card has. Required.
 	 *     @type int                  $columns  How many show at once on a wide screen, 1 to 8.
 	 *                                          Default 4.
+	 *     @type bool                 $single   One card at a time, the row's whole width at
+	 *                                          every size, none of the next peeking in: a
+	 *                                          gallery, a book's pages. Sets `columns` to 1.
+	 *                                          Default false.
 	 *     @type string               $arrows   `top`, `sides` or `none`. Default `top`.
 	 *     @type bool                 $dots     A dot for each card. Default false.
 	 *     @type bool                 $counter  Where it is in words ("2 of 14") under the row,
@@ -200,7 +204,7 @@ final class Carousel {
 	 *
 	 * @param array<string, mixed> $args What wrap() was given.
 	 *
-	 * @return array{slide: string, columns: int, arrows: string, dots: bool, counter: bool, autoplay: bool, interval: int, gap: string, class: string[], id: string, labels: array<string, string>, icons: array<string, string>}
+	 * @return array{slide: string, columns: int, single: bool, arrows: string, dots: bool, counter: bool, autoplay: bool, interval: int, gap: string, class: string[], id: string, labels: array<string, string>, icons: array<string, string>}
 	 * @since 1.0.0
 	 */
 	public static function args( array $args ): array {
@@ -208,9 +212,12 @@ final class Carousel {
 		$class  = $args['class'] ?? [];
 		$class  = is_array( $class ) ? $class : preg_split( '/\s+/', (string) $class );
 
+		$single = ! empty( $args['single'] );
+
 		return [
 			'slide'    => trim( (string) ( $args['slide'] ?? '' ) ),
-			'columns'  => max( 1, min( 8, (int) ( $args['columns'] ?? 4 ) ) ),
+			'columns'  => $single ? 1 : max( 1, min( 8, (int) ( $args['columns'] ?? 4 ) ) ),
+			'single'   => $single,
 			'arrows'   => in_array( $arrows, self::ARROWS, true ) ? $arrows : self::ARROWS[0],
 			'dots'     => ! empty( $args['dots'] ),
 			'counter'  => ! empty( $args['counter'] ),
@@ -342,6 +349,7 @@ final class Carousel {
 		$context  = self::context( $count, $args );
 		$classes  = array_merge(
 			[ 'sugarcommerce-carousel', 'sugarcommerce-carousel--arrows-' . $args['arrows'] ],
+			$args['single'] ? [ 'is-single' ] : [],
 			$args['dots'] ? [ 'has-dots' ] : [],
 			$args['counter'] ? [ 'has-counter' ] : [],
 			$args['autoplay'] ? [ 'has-autoplay' ] : [],

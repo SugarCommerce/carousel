@@ -20,6 +20,8 @@ moves.
   without a script
 * Add **arrows** above the row (`top`) or over its sides (`sides`), which
   move on by as many cards as show and say when there is no further to go
+* Show one card at a time, the row's whole width at every size (`single`):
+  a gallery, a book's pages
 * Say where it is in words, "2 of 14", in place of dots (`counter`), for one
   card at a time with too many for dots
 * Step a card on or back with the arrow keys on the row, Home and End to the
@@ -53,6 +55,7 @@ use SugarCommerce\Carousel\Carousel;
 echo Carousel::wrap( $list_html, [
 	'slide'    => 'wp-block-post',       // the class each card has (required)
 	'columns'  => 4,                     // showing at once on a wide row, 1-8
+	'single'   => false,                 // one at a time, the row's whole width, at every size
 	'arrows'   => 'top',                 // top, sides or none
 	'dots'     => true,
 	'counter'  => false,                 // "2 of 14" under the row
