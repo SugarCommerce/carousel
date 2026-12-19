@@ -1,4 +1,4 @@
-# SugarCommerce Carousel
+# Carousel
 
 Any list of cards made one row that scrolls sideways -- a Query Loop's
 posts, a block's cards, a list of reviews -- with arrows, dots and
@@ -9,21 +9,27 @@ autoplay, and a look that is the theme's.
 `Carousel::wrap()` takes the list as it was drawn and makes its first
 element the **track**: one row that scrolls with the browser's own scroll
 snapping. With no script it is still a row a finger, a trackpad or the
-keyboard scrolls (the track is in the tab order). A script module on
-WordPress's Interactivity API adds:
+keyboard scrolls (the track is in the tab order); a script module on
+WordPress's Interactivity API adds the arrows, dots and autoplay. Until the
+script has run the controls keep their room but do not show, so nothing
+moves.
 
-- **arrows** above the row (`top`), over its sides (`sides`) or none, which
+## Features
+
+* Make any drawn list of cards one row that scrolls sideways, with or
+  without a script
+* Add **arrows** above the row (`top`) or over its sides (`sides`), which
   move on by as many cards as show and say when there is no further to go
-  (`aria-disabled`, keeping focus where it is);
-- **dots**, one a card, the first card showing marked, those that could
-  never be first hidden;
-- **autoplay**: a step every few seconds, back to the start from the end,
-  held while a pointer is over it, it has focus or the tab is hidden, never
-  started for a visitor who asks for less motion, with a button to stop it;
-- the region's **name**, from the heading just before it.
-
-Each card says where it is to a screen reader ("3 of 8"). Until the script
-has run the controls keep their room but do not show, so nothing moves.
+* Add **dots**, one a card, the first card showing marked, those that could
+  never be first hidden
+* **Autoplay** a step every few seconds, held while a pointer is over it, it
+  has focus or the tab is hidden, never started for a visitor who asks for
+  less motion, with a button to stop it
+* Name the region from the heading just before it, and tell a screen reader
+  where each card is ("3 of 8")
+* Show and scroll the same row in the block editor as on the site
+* Style it from the theme: how it looks is at `:where()`, in the theme's
+  presets
 
 ## Installation
 
@@ -31,7 +37,7 @@ has run the controls keep their room but do not show, so nothing moves.
 composer require sugarcommerce/carousel
 ```
 
-## Usage
+## Quick start
 
 ```php
 use SugarCommerce\Carousel\Carousel;

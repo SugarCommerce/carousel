@@ -3,7 +3,7 @@
   "description": "Rows of cards that scroll sideways, on the WordPress Interactivity API.",
   "type": "library",
   "license": "GPL-2.0-or-later",
-  "homepage": "https://github.com/sugarcommerce/carousel",
+  "homepage": "https://github.com/SugarCommerce/carousel",
   "authors": [
     {
       "name": "David Sherlock",
@@ -61,12 +61,13 @@
   "prefer-stable": true,
   "scripts": {
     "test": "phpunit",
+    "test:js": "npm run test:js",
     "lint": "phpcs",
     "format": "phpcbf --standard=phpcs-format.xml.dist",
     "format:check": "phpcs --standard=phpcs-format.xml.dist"
   },
   "support": {
-    "issues": "https://github.com/sugarcommerce/carousel/issues",
-    "source": "https://github.com/sugarcommerce/carousel"
+    "issues": "https://github.com/SugarCommerce/carousel/issues",
+    "source": "https://github.com/SugarCommerce/carousel"
   }
 }
