@@ -92,6 +92,30 @@ final class CarouselTest extends TestCase {
 		$this->assertStringContainsString( '&quot;playing&quot;:true', $html );
 	}
 
+	public function test_one_at_a_time_says_where_it_is_in_words(): void {
+		$this->needs_html_api();
+
+		$html = Carousel::wrap(
+			self::LIST,
+			[
+				'slide'   => 'card',
+				'columns' => 1,
+				'counter' => true,
+				'id'      => 'pages',
+				'labels'  => [ 'counter' => 'Page %1$d of %2$d' ],
+			]
+		);
+
+		$this->assertStringContainsString( 'class="sugarcommerce-carousel sugarcommerce-carousel--arrows-top has-counter"', $html );
+		$this->assertStringContainsString( '<p class="sugarcommerce-carousel__counter" aria-live="polite" data-wp-text="state.counterText">Page 1 of 3</p>', $html );
+		$this->assertStringContainsString( '&quot;counter&quot;:&quot;Page %1$d of %2$d&quot;', $html );
+		$this->assertStringNotContainsString( 'sugarcommerce-carousel__dot"', $html );
+		$this->assertArrayHasKey( 'counterText', $GLOBALS['carousel_wp']['state'][ Carousel::STORE ] );
+
+		// Without it, no words under the row.
+		$this->assertStringNotContainsString( '__counter', Carousel::wrap( self::LIST, [ 'slide' => 'card' ] ) );
+	}
+
 	public function test_nothing_to_make_a_carousel_of_is_left_alone(): void {
 		$this->assertSame( self::LIST, Carousel::wrap( self::LIST, [] ) );
 		$this->assertSame( '', Carousel::wrap( '', [ 'slide' => 'card' ] ) );
@@ -164,5 +188,10 @@ final class CarouselTest extends TestCase {
 		$script = (string) file_get_contents( dirname( __DIR__ ) . '/assets/js/carousel.js' );
 
 		$this->assertStringContainsString( "store( '" . Carousel::STORE . "'", $script );
+
+		// What another script beside it hears and says, as the README has it.
+		foreach ( [ "'sugarcommerce-carousel:change'", "'sugarcommerce-carousel:go'", "'data-sugarcommerce-carousel-go'" ] as $name ) {
+			$this->assertStringContainsString( $name, $script );
+		}
 	}
 }

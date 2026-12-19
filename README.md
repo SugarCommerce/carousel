@@ -20,6 +20,14 @@ moves.
   without a script
 * Add **arrows** above the row (`top`) or over its sides (`sides`), which
   move on by as many cards as show and say when there is no further to go
+* Say where it is in words, "2 of 14", in place of dots (`counter`), for one
+  card at a time with too many for dots
+* Step a card on or back with the arrow keys on the row, Home and End to the
+  ends
+* Go to a card from controls anywhere on the page -- thumbnails, a list of
+  pages -- the one for the card showing marked
+* Tell a script beside it which card shows, and take its word to show
+  another
 * Add **dots**, one a card, the first card showing marked, those that could
   never be first hidden
 * **Autoplay** a step every few seconds, held while a pointer is over it, it
@@ -47,6 +55,7 @@ echo Carousel::wrap( $list_html, [
 	'columns'  => 4,                     // showing at once on a wide row, 1-8
 	'arrows'   => 'top',                 // top, sides or none
 	'dots'     => true,
+	'counter'  => false,                 // "2 of 14" under the row
 	'autoplay' => false,
 	'gap'      => 'var(--wp--preset--spacing--40)', // '' for the theme's block gap
 	'class'    => 'my-row',
@@ -64,7 +73,8 @@ itself. A list with no `slide`, or an empty one, comes back as it was.
 
 The words are `region`, `carousel` (what the region is), `previous`,
 `next`, `dots`, `dot` (`%1$d` of `%2$d`), `slide`, `position` (`%1$d` of
-`%2$d`), `pause` and `play`, in English unless given. The icons are
+`%2$d`), `counter` (`%1$d` of `%2$d`), `pause` and `play`, in English
+unless given. The icons are
 `previous`, `next`, `play` and `pause`, printed as given -- pass your icon
 set's markup -- and a plain chevron, triangle and two bars otherwise.
 
@@ -84,6 +94,37 @@ add_action( 'init', function () {
 `Carousel::handle()` is the stylesheet's handle and the script module's id
 (`sugarcommerce-carousel`, another for a prefixed copy) -- list it for the
 Interactivity API router if your pages are swapped in place.
+
+## Thumbnails, and a script beside it
+
+A control anywhere on the page goes to a card when it carries the card's
+place, from 0, and names the track: the carousel's id with `-track`.
+
+```php
+echo Carousel::wrap( $pictures, [ 'slide' => 'picture', 'columns' => 1, 'arrows' => 'sides', 'id' => 'my-gallery' ] );
+?>
+<button type="button" data-sugarcommerce-carousel-go="2" aria-controls="my-gallery-track">…</button>
+```
+
+The one whose card shows has `aria-current="true"`; print it on the first
+yourself, so it is right before the script runs.
+
+A script of your own hears which card shows, and can ask for another:
+
+```js
+const carousel = document.getElementById( 'my-gallery' );
+
+carousel.addEventListener( 'sugarcommerce-carousel:change', ( event ) => {
+	// event.detail.index: the first card showing, from 0; .count: how many.
+} );
+
+carousel.dispatchEvent(
+	new CustomEvent( 'sugarcommerce-carousel:go', { detail: { index: 3, instant: true } } )
+);
+```
+
+`change` comes once as the carousel starts, and again each time the first
+card showing is another; `instant` jumps there rather than gliding.
 
 ## In the block editor
 

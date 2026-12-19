@@ -165,7 +165,7 @@
 	pointer-events: none;
 }
 
-/* The dots and autoplay's button, centred under the row. */
+/* The dots, the counter and autoplay's button, centred under the row. */
 .sugarcommerce-carousel__foot {
 	align-items: center;
 	display: flex;
@@ -203,6 +203,12 @@
 
 .sugarcommerce-carousel__dot[hidden] {
 	display: none;
+}
+
+/* "2 of 14": the numbers keep their width as they change. */
+.sugarcommerce-carousel__counter {
+	font-variant-numeric: tabular-nums;
+	margin: 0;
 }
 
 .sugarcommerce-carousel__play-icon,
@@ -283,6 +289,10 @@
 	height: 0.5rem;
 	transition: width 0.2s ease, background-color 0.2s ease;
 	width: 0.5rem;
+}
+
+:where(.sugarcommerce-carousel__counter) {
+	font-size: 0.875em;
 }
 
 :where(.sugarcommerce-carousel__dot[aria-current="true"])::before {

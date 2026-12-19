@@ -15,22 +15,37 @@
  *   from the end, held while a pointer is over it, it has focus or the tab
  *   is hidden, never started for a visitor who asks for less motion, and
  *   with a button to stop it;
+ * - "2 of 14" under the row (`counter`), for a row with too many for dots;
+ * - the arrow keys on the track, a card on or back, Home and End;
+ * - controls anywhere on the page that go to a card -- thumbnails, say:
+ *   an element with `data-sugarcommerce-carousel-go="{index}"` and
+ *   `aria-controls="{track's id}"`, `aria-current="true"` on the one whose
+ *   card is first;
+ * - two events on the carousel, for a script of its own beside it:
+ *   `sugarcommerce-carousel:change` when the first card changes
+ *   (`detail: { index, count }`), and `sugarcommerce-carousel:go` heard
+ *   (`detail: { index, instant }`) to bring a card to the start;
  * - the region's name, from the heading just before it.
  *
  * A grid redrawn by the filters or a page drawn by the router is the
  * Interactivity API's to set up again; a track whose cards change is
  * measured again.
  */
-import * as interactivity from '@wordpress/interactivity';
-
-const { store, getContext, getElement } = interactivity;
-
-// A listener's callback, run where the carousel was set up.
-const withScope = interactivity.withScope || ( ( callback ) => callback );
+import {
+	store,
+	getContext,
+	getElement,
+	withScope,
+} from '@wordpress/interactivity';
 
 const REDUCE = window.matchMedia( '(prefers-reduced-motion: reduce)' );
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+
+/**
+ * What marks a control that goes to a card.
+ */
+const GO = 'data-sugarcommerce-carousel-go';
 
 /**
  * The carousel an element is in, its track and its cards.
@@ -77,16 +92,47 @@ function offset( track, slide ) {
 /**
  * Bring a card to the start of what shows.
  *
- * @param {Element} track The track.
- * @param {Element} slide The card.
+ * @param {Element} track   The track.
+ * @param {Element} slide   The card.
+ * @param {boolean} instant Whether to jump rather than glide.
  */
-function bring( track, slide ) {
+function bring( track, slide, instant = false ) {
 	const distance = offset( track, slide );
 
 	track.scrollBy( {
 		left: isRtl( track ) ? -distance : distance,
-		behavior: REDUCE.matches ? 'auto' : 'smooth',
+		behavior: instant || REDUCE.matches ? 'auto' : 'smooth',
 	} );
+}
+
+/**
+ * The controls on the page that go to a track's cards.
+ *
+ * @param {Element} track The track.
+ * @return {Element[]} Them.
+ */
+function goes( track ) {
+	return track.id
+		? Array.from(
+				track.ownerDocument.querySelectorAll(
+					`[${ GO }][aria-controls="${ window.CSS.escape( track.id ) }"]`
+				)
+			)
+		: [];
+}
+
+/**
+ * Fill "%1$d of %2$d".
+ *
+ * @param {string} words   The words.
+ * @param {number} place   The card showing, from 1.
+ * @param {number} howMany How many there are.
+ * @return {string} The words filled.
+ */
+function placeOf( words, place, howMany ) {
+	return String( words || '' )
+		.replace( /%1\$d/g, () => String( place ) )
+		.replace( /%2\$d/g, () => String( howMany ) );
 }
 
 /**
@@ -204,6 +250,15 @@ const { actions } = store( 'sugarcommerce/carousel', {
 			const context = getContext();
 
 			return context.playing ? context.labels.pause : context.labels.play;
+		},
+		get counterText() {
+			const context = getContext();
+
+			return placeOf(
+				context.labels.counter,
+				Math.min( context.count, context.first + 1 ),
+				context.count
+			);
 		},
 	},
 	actions: {
@@ -339,10 +394,79 @@ const { actions } = store( 'sugarcommerce/carousel', {
 			}
 
 			let frame = 0;
+			let told = -1;
 			const update = withScope( () => {
 				frame = 0;
 				measure( context, ref );
+
+				if ( told === context.first ) {
+					return;
+				}
+
+				told = context.first;
+
+				for ( const control of goes( track ) ) {
+					if ( Number( control.getAttribute( GO ) ) === told ) {
+						control.setAttribute( 'aria-current', 'true' );
+					} else {
+						control.removeAttribute( 'aria-current' );
+					}
+				}
+
+				root.dispatchEvent(
+					new window.CustomEvent( 'sugarcommerce-carousel:change', {
+						detail: { index: told, count: context.count },
+					} )
+				);
 			} );
+			const to = ( index, instant = false ) => {
+				const { slides } = parts( ref );
+
+				if ( slides[ index ] ) {
+					bring( track, slides[ index ], instant );
+				}
+			};
+			const keyed = withScope( ( event ) => {
+				if ( event.target !== track ) {
+					return;
+				}
+
+				// A card at a time, as the browser's own scrolling would.
+				const { slides } = parts( ref );
+				const back = isRtl( track ) ? 'ArrowRight' : 'ArrowLeft';
+				const on = isRtl( track ) ? 'ArrowLeft' : 'ArrowRight';
+				const where = {
+					[ back ]: context.first - 1,
+					[ on ]: context.first + 1,
+					Home: 0,
+					End: slides.length - 1,
+				}[ event.key ];
+
+				if ( undefined === where ) {
+					return;
+				}
+
+				event.preventDefault();
+				to( Math.max( 0, Math.min( slides.length - 1, where ) ) );
+			} );
+			const clicked = ( event ) => {
+				const control = event.target.closest?.( `[${ GO }]` );
+
+				if (
+					! control ||
+					control.getAttribute( 'aria-controls' ) !== track.id
+				) {
+					return;
+				}
+
+				event.preventDefault();
+				to( Number( control.getAttribute( GO ) ) );
+			};
+			const asked = ( event ) =>
+				to(
+					Number( event.detail?.index ),
+					Boolean( event.detail?.instant )
+				);
 			const soon = () => {
 				if ( ! frame ) {
 					frame = window.requestAnimationFrame( update );
@@ -355,16 +479,22 @@ const { actions } = store( 'sugarcommerce/carousel', {
 			const changed = new window.MutationObserver( soon );
 
 			track.addEventListener( 'scroll', soon, { passive: true } );
+			track.addEventListener( 'keydown', keyed );
+			document.addEventListener( 'click', clicked );
+			root.addEventListener( 'sugarcommerce-carousel:go', asked );
 			document.addEventListener( 'visibilitychange', hidden );
 			resized.observe( track );
 			changed.observe( track, { childList: true } );
 
 			context.playing = context.autoplay && ! REDUCE.matches;
-			measure( context, ref );
+			update();
 			context.ready = true;
 
 			return () => {
 				track.removeEventListener( 'scroll', soon );
+				track.removeEventListener( 'keydown', keyed );
+				document.removeEventListener( 'click', clicked );
+				root.removeEventListener( 'sugarcommerce-carousel:go', asked );
 				document.removeEventListener( 'visibilitychange', hidden );
 				resized.disconnect();
 				changed.disconnect();

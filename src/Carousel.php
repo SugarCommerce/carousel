@@ -142,6 +142,9 @@ final class Carousel {
 	 *                                          Default 4.
 	 *     @type string               $arrows   `top`, `sides` or `none`. Default `top`.
 	 *     @type bool                 $dots     A dot for each card. Default false.
+	 *     @type bool                 $counter  Where it is in words ("2 of 14") under the row,
+	 *                                          for one card at a time with too many for dots.
+	 *                                          Default false.
 	 *     @type bool                 $autoplay A step every few seconds, with a button to
 	 *                                          stop it. Default false.
 	 *     @type int                  $interval Autoplay's wait, in milliseconds. Default 5000.
@@ -152,7 +155,7 @@ final class Carousel {
 	 *     @type array<string,string> $labels   Its words: `region`, `carousel`, `previous`,
 	 *                                          `next`, `dots`, `dot` (`%1$d` of `%2$d`),
 	 *                                          `slide`, `position` (`%1$d` of `%2$d`),
-	 *                                          `pause`, `play`.
+	 *                                          `counter` (`%1$d` of `%2$d`), `pause`, `play`.
 	 *     @type array<string,string> $icons    Markup for `previous`, `next`, `play` and
 	 *                                          `pause`, printed as given; a plain chevron,
 	 *                                          triangle and bars otherwise.
@@ -197,7 +200,7 @@ final class Carousel {
 	 *
 	 * @param array<string, mixed> $args What wrap() was given.
 	 *
-	 * @return array{slide: string, columns: int, arrows: string, dots: bool, autoplay: bool, interval: int, gap: string, class: string[], id: string, labels: array<string, string>, icons: array<string, string>}
+	 * @return array{slide: string, columns: int, arrows: string, dots: bool, counter: bool, autoplay: bool, interval: int, gap: string, class: string[], id: string, labels: array<string, string>, icons: array<string, string>}
 	 * @since 1.0.0
 	 */
 	public static function args( array $args ): array {
@@ -210,6 +213,7 @@ final class Carousel {
 			'columns'  => max( 1, min( 8, (int) ( $args['columns'] ?? 4 ) ) ),
 			'arrows'   => in_array( $arrows, self::ARROWS, true ) ? $arrows : self::ARROWS[0],
 			'dots'     => ! empty( $args['dots'] ),
+			'counter'  => ! empty( $args['counter'] ),
 			'autoplay' => ! empty( $args['autoplay'] ),
 			'interval' => max( 2000, (int) ( $args['interval'] ?? self::INTERVAL ) ),
 			'gap'      => self::css_value( (string) ( $args['gap'] ?? '' ) ),
@@ -265,6 +269,8 @@ final class Carousel {
 			'slide'    => __( 'slide', 'sugarcommerce' ),
 			/* translators: 1: a card's place in the row, 2: how many there are. "3 of 8". */
 			'position' => __( '%1$d of %2$d', 'sugarcommerce' ),
+			/* translators: Under the row: 1: the card showing, 2: how many there are. "3 of 8". */
+			'counter'  => __( '%1$d of %2$d', 'sugarcommerce' ),
 			'pause'    => __( 'Stop moving', 'sugarcommerce' ),
 			'play'     => __( 'Start moving', 'sugarcommerce' ),
 		];
@@ -299,6 +305,7 @@ final class Carousel {
 			'labels'   => [
 				'pause' => (string) ( $args['labels']['pause'] ?? '' ),
 				'play'  => (string) ( $args['labels']['play'] ?? '' ),
+				'counter' => (string) ( $args['labels']['counter'] ?? '' ),
 			],
 		];
 	}
@@ -336,6 +343,7 @@ final class Carousel {
 		$classes  = array_merge(
 			[ 'sugarcommerce-carousel', 'sugarcommerce-carousel--arrows-' . $args['arrows'] ],
 			$args['dots'] ? [ 'has-dots' ] : [],
+			$args['counter'] ? [ 'has-counter' ] : [],
 			$args['autoplay'] ? [ 'has-autoplay' ] : [],
 			$args['class']
 		);
@@ -359,7 +367,7 @@ final class Carousel {
 
 		$foot = '';
 
-		if ( $args['dots'] || $args['autoplay'] ) {
+		if ( $args['dots'] || $args['counter'] || $args['autoplay'] ) {
 			$play = '';
 
 			if ( $args['autoplay'] ) {
@@ -387,7 +395,16 @@ final class Carousel {
 				$dots = sprintf( '<div class="sugarcommerce-carousel__dots" role="group" aria-label="%1$s">%2$s</div>', esc_attr( $labels['dots'] ), $dots );
 			}
 
-			$foot = '<div class="sugarcommerce-carousel__foot">' . $play . $dots . '</div>';
+			$where = '';
+
+			if ( $args['counter'] ) {
+				$where = sprintf(
+					'<p class="sugarcommerce-carousel__counter" aria-live="polite" data-wp-text="state.counterText">%s</p>',
+					esc_html( sprintf( $labels['counter'], min( 1, $count ), $count ) )
+				);
+			}
+
+			$foot = '<div class="sugarcommerce-carousel__foot">' . $play . $dots . $where . '</div>';
 		}
 
 		return sprintf(
@@ -440,6 +457,12 @@ final class Carousel {
 					$labels  = (array) ( $context['labels'] ?? [] );
 
 					return (string) ( ! empty( $context['playing'] ) ? ( $labels['pause'] ?? '' ) : ( $labels['play'] ?? '' ) );
+				},
+				'counterText' => static function (): string {
+					$context = wp_interactivity_get_context();
+					$count   = (int) ( $context['count'] ?? 0 );
+
+					return sprintf( (string) ( $context['labels']['counter'] ?? '' ), min( $count, (int) ( $context['first'] ?? 0 ) + 1 ), $count );
 				},
 			]
 		);
