@@ -20,10 +20,11 @@
  * - controls anywhere on the page that go to a card -- thumbnails, say:
  *   an element with `data-sugarcommerce-carousel-go="{index}"` and
  *   `aria-controls="{track's id}"`, `aria-current="true"` on the one whose
- *   card is first;
+ *   card is first, kept in sight in a row of them that scrolls;
  * - two events on the carousel, for a script of its own beside it:
  *   `sugarcommerce-carousel:change` when the first card changes
- *   (`detail: { index, count }`), and `sugarcommerce-carousel:go` heard
+ *   (`detail: { index, count }`; it bubbles, so a block around the
+ *   carousel hears it), and `sugarcommerce-carousel:go` heard
  *   (`detail: { index, instant }`) to bring a card to the start;
  * - the region's name, from the heading just before it.
  *
@@ -124,6 +125,37 @@ function goes( track ) {
 				)
 			)
 		: [];
+}
+
+/**
+ * Keep a control that goes to a card in sight, in a row of them that
+ * scrolls sideways (a strip of thumbnails), without scrolling the page.
+ *
+ * @param {Element} control The control.
+ */
+function inSight( control ) {
+	let row = control.parentElement;
+
+	for ( let up = 0; row && up < 3; up++, row = row.parentElement ) {
+		const overflow = window.getComputedStyle( row ).overflowX;
+
+		if (
+			( 'auto' === overflow || 'scroll' === overflow ) &&
+			row.scrollWidth > row.clientWidth
+		) {
+			const box = row.getBoundingClientRect();
+			const own = control.getBoundingClientRect();
+
+			row.scrollTo( {
+				left:
+					row.scrollLeft +
+					( own.left + own.width / 2 - ( box.left + box.width / 2 ) ),
+				behavior: REDUCE.matches ? 'auto' : 'smooth',
+			} );
+
+			return;
+		}
+	}
 }
 
 /**
@@ -419,13 +451,16 @@ const { actions } = store( 'sugarcommerce/carousel', {
 				for ( const control of goes( track ) ) {
 					if ( Number( control.getAttribute( GO ) ) === told ) {
 						control.setAttribute( 'aria-current', 'true' );
+						inSight( control );
 					} else {
 						control.removeAttribute( 'aria-current' );
 					}
 				}
 
+				// It bubbles: a block around the carousel hears it too.
 				root.dispatchEvent(
 					new window.CustomEvent( 'sugarcommerce-carousel:change', {
+						bubbles: true,
 						detail: { index: told, count: context.count },
 					} )
 				);

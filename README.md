@@ -104,13 +104,14 @@ A control anywhere on the page goes to a card when it carries the card's
 place, from 0, and names the track: the carousel's id with `-track`.
 
 ```php
-echo Carousel::wrap( $pictures, [ 'slide' => 'picture', 'columns' => 1, 'arrows' => 'sides', 'id' => 'my-gallery' ] );
+echo Carousel::wrap( $pictures, [ 'slide' => 'picture', 'single' => true, 'arrows' => 'sides', 'id' => 'my-gallery' ] );
 ?>
 <button type="button" data-sugarcommerce-carousel-go="2" aria-controls="my-gallery-track">…</button>
 ```
 
 The one whose card shows has `aria-current="true"`; print it on the first
-yourself, so it is right before the script runs.
+yourself, so it is right before the script runs. In a row of them that
+scrolls sideways, it is kept in sight.
 
 A script of your own hears which card shows, and can ask for another:
 
@@ -127,7 +128,9 @@ carousel.dispatchEvent(
 ```
 
 `change` comes once as the carousel starts, and again each time the first
-card showing is another; `instant` jumps there rather than gliding.
+card showing is another, and it bubbles: a block wrapped around the
+carousel can listen on its own element. `instant` jumps there rather than
+gliding.
 
 ## In the block editor
 
