@@ -92,6 +92,11 @@ function offset( track, slide ) {
 /**
  * Bring a card to the start of what shows.
  *
+ * Scrolled to where it ends, not by how far: a scroll by a distance is
+ * one in a direction, which a card that stops a swipe
+ * (`scroll-snap-stop: always`, a one-at-a-time row's) holds at the next
+ * card, however far it was to go.
+ *
  * @param {Element} track   The track.
  * @param {Element} slide   The card.
  * @param {boolean} instant Whether to jump rather than glide.
@@ -99,8 +104,8 @@ function offset( track, slide ) {
 function bring( track, slide, instant = false ) {
 	const distance = offset( track, slide );
 
-	track.scrollBy( {
-		left: isRtl( track ) ? -distance : distance,
+	track.scrollTo( {
+		left: track.scrollLeft + ( isRtl( track ) ? -distance : distance ),
 		behavior: instant || REDUCE.matches ? 'auto' : 'smooth',
 	} );
 }
