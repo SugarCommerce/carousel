@@ -122,7 +122,8 @@ function goes( track ) {
 }
 
 /**
- * Fill "%1$d of %2$d".
+ * Fill "%1$d of %2$d" -- or "%1$s of %2$s", or "%d of %d", as sprintf()
+ * on the server would.
  *
  * @param {string} words   The words.
  * @param {number} place   The card showing, from 1.
@@ -130,9 +131,14 @@ function goes( track ) {
  * @return {string} The words filled.
  */
 function placeOf( words, place, howMany ) {
-	return String( words || '' )
-		.replace( /%1\$d/g, () => String( place ) )
-		.replace( /%2\$d/g, () => String( howMany ) );
+	const values = [ place, howMany ];
+	let next = 0;
+
+	return String( words || '' ).replace(
+		/%(?:([12])\$)?[sd]/g,
+		( match, at ) =>
+			String( values[ at ? Number( at ) - 1 : next++ ] ?? '' )
+	);
 }
 
 /**
