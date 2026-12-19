@@ -91,6 +91,46 @@ function offset( track, slide ) {
 }
 
 /**
+ * The card each row was last sent to, while it is on its way there, and
+ * the wait that forgets it once the row is still.
+ */
+const AIMS = new WeakMap();
+const STILL = new WeakMap();
+
+/**
+ * How long a row is still before a move starts from where it is again.
+ */
+const SETTLED = 200;
+
+/**
+ * Forget a row's aim once it has been still a moment: called as it is
+ * sent somewhere, and again as it scrolls.
+ *
+ * @param {Element} track The track.
+ */
+function settling( track ) {
+	window.clearTimeout( STILL.get( track ) );
+	STILL.set(
+		track,
+		window.setTimeout( () => AIMS.delete( track ), SETTLED )
+	);
+}
+
+/**
+ * Where a move starts: the card the row was last sent to, while it is on
+ * its way, else the first card showing -- which is measured a frame after
+ * the row moves, so two presses in a row would otherwise go to the same
+ * card twice.
+ *
+ * @param {Element} track   The track.
+ * @param {Object}  context The carousel's context.
+ * @return {number} The card.
+ */
+function from( track, context ) {
+	return AIMS.has( track ) ? AIMS.get( track ) : context.first;
+}
+
+/**
  * Bring a card to the start of what shows.
  *
  * Scrolled to where it ends, not by how far: a scroll by a distance is
@@ -104,6 +144,12 @@ function offset( track, slide ) {
  */
 function bring( track, slide, instant = false ) {
 	const distance = offset( track, slide );
+	const place = parts( track ).slides.indexOf( slide );
+
+	if ( place >= 0 ) {
+		AIMS.set( track, place );
+		settling( track );
+	}
 
 	track.scrollTo( {
 		left: track.scrollLeft + ( isRtl( track ) ? -distance : distance ),
@@ -184,6 +230,8 @@ function placeOf( words, place, howMany ) {
  * @param {Element} track The track.
  */
 function rewind( track ) {
+	AIMS.set( track, 0 );
+	settling( track );
 	track.scrollTo( {
 		left: 0,
 		behavior: REDUCE.matches ? 'auto' : 'smooth',
@@ -320,7 +368,7 @@ const { actions } = store( 'sugarcommerce/carousel', {
 
 			const context = getContext();
 
-			if ( context.atEnd ) {
+			if ( context.atEnd && ! AIMS.has( track ) ) {
 				if ( true === wrap ) {
 					rewind( track );
 				}
@@ -331,7 +379,7 @@ const { actions } = store( 'sugarcommerce/carousel', {
 				slides[
 					Math.min(
 						slides.length - 1,
-						context.first + Math.max( 1, context.visible )
+						from( track, context ) + Math.max( 1, context.visible )
 					)
 				];
 
@@ -346,7 +394,7 @@ const { actions } = store( 'sugarcommerce/carousel', {
 			const context = getContext();
 			const { track, slides } = parts( getElement().ref );
 
-			if ( ! track || context.atStart ) {
+			if ( ! track || from( track, context ) <= 0 ) {
 				return;
 			}
 
@@ -355,7 +403,7 @@ const { actions } = store( 'sugarcommerce/carousel', {
 				slides[
 					Math.max(
 						0,
-						context.first - Math.max( 1, context.visible )
+						from( track, context ) - Math.max( 1, context.visible )
 					)
 				]
 			);
@@ -481,9 +529,10 @@ const { actions } = store( 'sugarcommerce/carousel', {
 				const { slides } = parts( ref );
 				const back = isRtl( track ) ? 'ArrowRight' : 'ArrowLeft';
 				const on = isRtl( track ) ? 'ArrowLeft' : 'ArrowRight';
+				const at = from( track, context );
 				const where = {
-					[ back ]: context.first - 1,
-					[ on ]: context.first + 1,
+					[ back ]: at - 1,
+					[ on ]: at + 1,
 					Home: 0,
 					End: slides.length - 1,
 				}[ event.key ];
@@ -514,6 +563,8 @@ const { actions } = store( 'sugarcommerce/carousel', {
 					Boolean( event.detail?.instant )
 				);
 			const soon = () => {
+				settling( track );
+
 				if ( ! frame ) {
 					frame = window.requestAnimationFrame( update );
 				}
@@ -537,6 +588,8 @@ const { actions } = store( 'sugarcommerce/carousel', {
 			context.ready = true;
 
 			return () => {
+				window.clearTimeout( STILL.get( track ) );
+				AIMS.delete( track );
 				track.removeEventListener( 'scroll', soon );
 				track.removeEventListener( 'keydown', keyed );
 				document.removeEventListener( 'click', clicked );
